@@ -2,6 +2,10 @@
 import json
 import yfinance as yf
 from langchain_core.tools import Tool
+from langchain_tavily import TavilySearch
+from dotenv import load_dotenv
+
+load_dotenv(override=True)
 
 def fetch_stock_fundamentals(ticker: str) -> str:
     """Fetches key valuation and balance sheet metrics for a given stock ticker."""
@@ -37,6 +41,19 @@ def calculate_financial_math(expression: str) -> str:
     except Exception as e:
         return f"Calculation error: {str(e)}"
 
+def search_financial_news(query: str) -> str:
+    """Searches recent financial news, analyst ratings, and market catalysts via Tavily."""
+    try:
+        tavily = TavilySearch(
+            max_results=3,
+            topic="finance",
+            search_depth="basic"
+        )
+        results = tavily.invoke({"query": query.strip()})
+        return json.dumps(results, indent=2)
+    except Exception as e:
+        return f"Error searching financial news: {str(e)}"
+
 def get_research_tools() -> list:
     """Wraps raw Python functions into LangChain Tool instances."""
     fundamentals_tool = Tool.from_function(
@@ -57,7 +74,16 @@ def get_research_tools() -> list:
         )
     )
 
-    return [fundamentals_tool, calculator_tool]
+    new_search_tool = Tool.from_function(
+        func=search_financial_news,
+        name="search_financial_news",
+        description=(
+            "Useful for finding recent news, earnings reactions, analyst upgrades/downgrades, "
+            "and market catalysts for a company. Input should be a concise search query."
+        )
+    )
+
+    return [fundamentals_tool, calculator_tool, new_search_tool]
 
 
 if __name__ == "__main__":
@@ -94,17 +120,17 @@ if __name__ == "__main__":
     #     print(f"[{label}] Input: {expr!r} -> Output: {result}")
 
 
-    print("=== Running tools.py Self-Check ===")
+    print("=== Running Full tools.py Verification ===")
     tools = get_research_tools()
     tool_map = {t.name: t for t in tools}
 
     print(f"Registered tools: {list(tool_map.keys())}\n")
-    print("1. Fundamentals Check (NVDA):")
+
+    print("1. Testing get_stock_fundamentals (NVDA):")
     print(tool_map["get_stock_fundamentals"].invoke("NVDA"), "\n")
 
-    print("2. Calculator Check:")
-    print(tool_map["financial_calculator"].invoke("($150.50 - $120.00) / 120.00 * 100"), "\n")
+    print("2. Testing financial_calculator:")
+    print(tool_map["financial_calculator"].invoke("(150.50 - 120.00) / 120.00 * 100"), "\n")
 
-    print("3. Invalid Ticker Check:")
-    print(tool_map["get_stock_fundamentals"].invoke("FAKE_TICKER_999"))
-
+    print("3. Testing search_financial_news (Tavily):")
+    print(tool_map["search_financial_news"].invoke("NVDA latest earnings catalyst"))

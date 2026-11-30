@@ -4,3 +4,6 @@ yfinance
 chromadb
 fastapi
 streamlit
+langchain-tavily
+
+dotenv
