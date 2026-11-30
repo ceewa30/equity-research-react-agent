@@ -1,6 +1,6 @@
 langchain
 langchain-community
-yfinance,
+yfinance
 chromadb
 fastapi
 streamlit
